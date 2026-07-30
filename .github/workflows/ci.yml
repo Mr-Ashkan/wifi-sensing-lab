@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: ESP32 firmware
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.4
+    defaults:
+      run:
+        shell: bash
+        working-directory: projects/motion-tinyml/firmware
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Configure and build
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          idf.py set-target esp32
+          idf.py build
+
+  training:
+    name: Training pipeline
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/motion-tinyml/training
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: projects/motion-tinyml/training/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest -v
+
+      - name: Exercise end-to-end model export
+        run: |
+          python generate_demo_data.py --output /tmp/demo.csv --samples-per-class 100
+          python train_model.py /tmp/demo.csv --output /tmp/model_data.h --epochs 500 --min-accuracy 0.90
