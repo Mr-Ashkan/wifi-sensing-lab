@@ -463,6 +463,14 @@ def make_handler(
                 )
             elif path == "/styles.css":
                 self._send_static("styles.css", "text/css; charset=utf-8")
+            elif path == "/history.css":
+                self._send_static(
+                    "history.css", "text/css; charset=utf-8"
+                )
+            elif path == "/history.js":
+                self._send_static(
+                    "history.js", "text/javascript; charset=utf-8"
+                )
             elif path == "/health":
                 self._send_json(HTTPStatus.OK, {"status": "ok"})
             elif path == "/api/v1/snapshot":
