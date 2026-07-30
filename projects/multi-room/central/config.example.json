@@ -1,5 +1,6 @@
 {
   "building_name": "ساختمان آزمایشی",
+  "timezone": "Asia/Tehran",
   "offline_after_seconds": 10,
   "rooms": [
     {
