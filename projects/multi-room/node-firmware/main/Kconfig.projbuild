@@ -1,0 +1,61 @@
+menu "WiFi Sensing Multi-room Node"
+
+    config ROOM_NODE_WIFI_SSID
+        string "2.4 GHz Wi-Fi SSID"
+        default ""
+
+    config ROOM_NODE_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+
+    config ROOM_NODE_SERVER_URL
+        string "Central telemetry endpoint"
+        default "http://192.168.1.100:8080/api/v1/telemetry"
+        help
+            Full HTTP URL of the central server telemetry endpoint.
+
+    config ROOM_NODE_API_KEY
+        string "Telemetry API key"
+        default ""
+
+    config ROOM_NODE_ID
+        string "Unique node ID"
+        default "room-01"
+        help
+            Use only letters, numbers, dot, underscore, and dash.
+
+    config ROOM_NODE_NAME
+        string "Human-readable room name"
+        default "Room 1"
+
+    config ROOM_NODE_REPORT_INTERVAL_MS
+        int "Telemetry interval (milliseconds)"
+        range 1000 60000
+        default 2000
+
+    config ROOM_NODE_OCCUPANCY_HOLD_SEC
+        int "Keep room occupied after last motion (seconds)"
+        range 5 3600
+        default 45
+
+    config ROOM_NODE_CALIBRATION_COUNTDOWN_SEC
+        int "Seconds allowed to leave the room"
+        range 5 120
+        default 15
+
+    config ROOM_NODE_CALIBRATION_DURATION_SEC
+        int "Empty-room calibration duration (seconds)"
+        range 15 180
+        default 30
+
+    config ROOM_NODE_MOTION_SENSITIVITY_PERCENT
+        int "Motion sensitivity (percent)"
+        range 1 100
+        default 50
+
+    config ROOM_NODE_PRESENCE_SENSITIVITY_PERCENT
+        int "Presence sensitivity (percent)"
+        range 0 100
+        default 50
+
+endmenu

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>داشبورد Wi‑Fi Sensing</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Wi‑Fi Sensing Lab</p>
+          <h1 id="building-name">داشبورد ساختمان</h1>
+          <p class="subtitle">نمایش محلی و بدون دوربین وضعیت اتاق‌ها</p>
+        </div>
+        <div class="connection">
+          <span id="connection-dot" class="dot loading"></span>
+          <span id="connection-label">در حال اتصال</span>
+        </div>
+      </header>
+
+      <section class="summary" aria-label="خلاصه ساختمان">
+        <article class="metric metric-main">
+          <span>وضعیت ساختمان</span>
+          <strong id="building-state">—</strong>
+        </article>
+        <article class="metric">
+          <span>اتاق‌های حاضر</span>
+          <strong id="occupied-count">—</strong>
+        </article>
+        <article class="metric">
+          <span>نودهای آنلاین</span>
+          <strong id="online-count">—</strong>
+        </article>
+        <article class="metric metric-alert">
+          <span>نودهای آفلاین</span>
+          <strong id="offline-count">—</strong>
+        </article>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <p class="eyebrow">ROOM NODES</p>
+          <h2>وضعیت اتاق‌ها</h2>
+        </div>
+        <time id="last-update">هنوز به‌روزرسانی نشده</time>
+      </section>
+      <section id="rooms" class="room-grid" aria-live="polite"></section>
+
+      <section class="events-panel">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">EVENT LOG</p>
+            <h2>رویدادهای اخیر</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>زمان</th>
+                <th>اتاق</th>
+                <th>نوع</th>
+                <th>مقدار</th>
+              </tr>
+            </thead>
+            <tbody id="events"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        داده‌ها در شبکهٔ محلی پردازش و در SQLite ذخیره می‌شوند.
+      </footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
