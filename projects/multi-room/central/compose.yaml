@@ -1,0 +1,13 @@
+services:
+  dashboard:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      BUILDING_API_KEY: "${BUILDING_API_KEY:?set BUILDING_API_KEY}"
+    volumes:
+      - dashboard-data:/data
+
+volumes:
+  dashboard-data:

@@ -57,3 +57,44 @@ jobs:
         run: |
           python generate_demo_data.py --output /tmp/demo.csv --samples-per-class 100
           python train_model.py /tmp/demo.csv --output /tmp/model_data.h --epochs 500 --min-accuracy 0.90
+
+  multi-room-firmware:
+    name: Multi-room ESP32 firmware
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.4
+    defaults:
+      run:
+        shell: bash
+        working-directory: projects/multi-room/node-firmware
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Configure and build
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          idf.py set-target esp32
+          idf.py build
+
+  multi-room-server:
+    name: Multi-room server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/multi-room/central
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Compile Python sources
+        run: python -m compileall -q .
+
+      - name: Run tests
+        run: python -m unittest -v
