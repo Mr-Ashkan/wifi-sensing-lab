@@ -1,0 +1,60 @@
+menu "WiFi CSI Respiration Experiment"
+
+    config RESP_WIFI_SSID
+        string "2.4 GHz Wi-Fi SSID (optional build-time default)"
+        default ""
+        help
+            Leave empty in public builds. On first boot, the firmware asks for
+            the SSID and password over serial and stores them in NVS.
+
+    config RESP_WIFI_PASSWORD
+        string "Wi-Fi password (optional build-time default)"
+        default ""
+
+    config RESP_PING_INTERVAL_MS
+        int "Router ping interval (milliseconds)"
+        range 20 250
+        default 50
+        help
+            Router traffic is used to obtain a steady CSI stream. 50 ms gives
+            a target rate of 20 packets per second.
+
+    config RESP_WINDOW_SECONDS
+        int "Analysis window (seconds)"
+        range 30 120
+        default 60
+
+    config RESP_OUTPUT_INTERVAL_SECONDS
+        int "Result interval (seconds)"
+        range 2 30
+        default 5
+
+    config RESP_MIN_BPM
+        int "Minimum experimental breathing rate (breaths/minute)"
+        range 4 20
+        default 6
+
+    config RESP_MAX_BPM
+        int "Maximum experimental breathing rate (breaths/minute)"
+        range 20 45
+        default 30
+
+    config RESP_MIN_CONFIDENCE_PERCENT
+        int "Minimum confidence for a valid estimate (percent)"
+        range 10 90
+        default 40
+
+    config RESP_MIN_COVERAGE_PERCENT
+        int "Minimum CSI sample coverage (percent)"
+        range 50 100
+        default 80
+
+    config RESP_MOTION_REJECT_PERCENT
+        int "Motion rejection threshold (normalized percent)"
+        range 30 200
+        default 80
+        help
+            Lower values reject motion more aggressively. Recalibrate by
+            experiment; this is not a medical threshold.
+
+endmenu

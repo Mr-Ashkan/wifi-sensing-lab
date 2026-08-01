@@ -1,0 +1,98 @@
+name: Firmware Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.slug }}
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slug: motion-tinyml
+            project_path: projects/motion-tinyml/firmware
+          - slug: multi-room-node
+            project_path: projects/multi-room/node-firmware
+          - slug: respiration-experiment
+            project_path: projects/respiration-experiment/firmware
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Build firmware
+        shell: bash
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          cd "${GITHUB_WORKSPACE}/${{ matrix.project_path }}"
+          idf.py set-target esp32
+          idf.py build
+
+      - name: Create flashable package
+        shell: bash
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            VERSION="run-${GITHUB_RUN_NUMBER}"
+          fi
+          EXTRA_ARGS=()
+          EXTRA_DIR="${GITHUB_WORKSPACE}/${{ matrix.project_path }}/../release-files"
+          if [[ -d "${EXTRA_DIR}" ]]; then
+            EXTRA_ARGS+=(--extra-dir "${EXTRA_DIR}")
+          fi
+          python "${GITHUB_WORKSPACE}/tools/package_firmware.py" \
+            --build-dir "${GITHUB_WORKSPACE}/${{ matrix.project_path }}/build" \
+            --output-dir "${GITHUB_WORKSPACE}/dist" \
+            --slug "${{ matrix.slug }}" \
+            --version "${VERSION}" \
+            --target esp32 \
+            --project-path "${{ matrix.project_path }}" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}
+          path: |
+            dist/*.zip
+            dist/*-complete.bin
+            dist/*-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download firmware packages
+        uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "${GITHUB_REF_NAME}"
+          dist/*
+          --repo "${GITHUB_REPOSITORY}"
+          --verify-tag
+          --generate-notes
+          --title "WiFi Sensing Lab ${GITHUB_REF_NAME}"

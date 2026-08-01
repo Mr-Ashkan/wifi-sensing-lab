@@ -29,6 +29,17 @@ jobs:
           idf.py set-target esp32
           idf.py build
 
+      - name: Validate release package
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          python "${GITHUB_WORKSPACE}/tools/package_firmware.py" \
+            --build-dir build \
+            --output-dir /tmp/motion-release \
+            --slug motion-tinyml \
+            --version ci \
+            --target esp32 \
+            --project-path projects/motion-tinyml/firmware
+
   training:
     name: Training pipeline
     runs-on: ubuntu-latest
@@ -77,6 +88,48 @@ jobs:
           idf.py set-target esp32
           idf.py build
 
+      - name: Validate release package
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          python "${GITHUB_WORKSPACE}/tools/package_firmware.py" \
+            --build-dir build \
+            --output-dir /tmp/multi-room-release \
+            --slug multi-room-node \
+            --version ci \
+            --target esp32 \
+            --project-path projects/multi-room/node-firmware
+
+  respiration-firmware:
+    name: Respiration ESP32 firmware
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.4
+    defaults:
+      run:
+        shell: bash
+        working-directory: projects/respiration-experiment/firmware
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Configure and build
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          idf.py set-target esp32
+          idf.py build
+
+      - name: Validate release package
+        run: |
+          source "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          python "${GITHUB_WORKSPACE}/tools/package_firmware.py" \
+            --build-dir build \
+            --output-dir /tmp/respiration-release \
+            --slug respiration-experiment \
+            --version ci \
+            --target esp32 \
+            --project-path projects/respiration-experiment/firmware \
+            --extra-dir ../release-files
+
   multi-room-server:
     name: Multi-room server
     runs-on: ubuntu-latest
@@ -97,4 +150,32 @@ jobs:
         run: python -m compileall -q .
 
       - name: Run tests
+        run: python -m unittest -v
+
+  release-and-respiration-tests:
+    name: Release and respiration tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Compile Python sources
+        run: >-
+          python -m compileall -q
+          tools
+          projects/respiration-experiment/analysis
+          projects/respiration-experiment/release-files
+
+      - name: Test release packager
+        working-directory: tools
+        run: python -m unittest -v
+
+      - name: Test respiration estimator
+        working-directory: projects/respiration-experiment/analysis
         run: python -m unittest -v
