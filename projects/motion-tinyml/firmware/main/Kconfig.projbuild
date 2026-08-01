@@ -1,0 +1,57 @@
+menu "WiFi Sensing Motion TinyML"
+
+    config MOTION_ML_WIFI_SSID
+        string "2.4 GHz Wi-Fi SSID"
+        default ""
+
+    config MOTION_ML_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+
+    config MOTION_ML_LED_GPIO
+        int "Activity LED GPIO"
+        range 0 48
+        default 2
+
+    config MOTION_ML_LED_ACTIVE_LOW
+        bool "LED is active-low"
+        default n
+
+    config MOTION_ML_CALIBRATION_COUNTDOWN_SEC
+        int "Seconds allowed to leave the room"
+        range 5 120
+        default 15
+
+    config MOTION_ML_CALIBRATION_DURATION_SEC
+        int "Empty-room calibration duration (seconds)"
+        range 15 180
+        default 30
+
+    config MOTION_ML_SAMPLE_PERIOD_MS
+        int "Feature sampling period (milliseconds)"
+        range 50 500
+        default 100
+
+    config MOTION_ML_WINDOW_SAMPLES
+        int "Samples per inference window"
+        range 10 200
+        default 20
+        help
+            At the defaults, 20 samples at 100 ms produce a 2-second window.
+
+    config MOTION_ML_CONFIDENCE_PERCENT
+        int "Minimum prediction confidence (percent)"
+        range 0 100
+        default 60
+
+    config MOTION_ML_MOTION_SENSITIVITY_PERCENT
+        int "Motion sensitivity (percent)"
+        range 1 100
+        default 50
+
+    config MOTION_ML_PRESENCE_SENSITIVITY_PERCENT
+        int "Wander sensitivity (percent)"
+        range 0 100
+        default 50
+
+endmenu

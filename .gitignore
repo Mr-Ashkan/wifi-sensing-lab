@@ -1,0 +1,14 @@
+**/build/
+**/managed_components/
+**/sdkconfig
+**/sdkconfig.old
+**/__pycache__/
+**/*.pyc
+.venv/
+.vscode/
+.idea/
+projects/motion-tinyml/training/data/*.csv
+!projects/motion-tinyml/training/data/README.md
+projects/multi-room/central/config.json
+projects/multi-room/central/.env
+projects/multi-room/central/data/

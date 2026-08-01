@@ -1,0 +1,19 @@
+{
+  "building_name": "ساختمان آزمایشی",
+  "timezone": "Asia/Tehran",
+  "offline_after_seconds": 10,
+  "rooms": [
+    {
+      "node_id": "living-room",
+      "room_name": "پذیرایی"
+    },
+    {
+      "node_id": "bedroom",
+      "room_name": "اتاق خواب"
+    },
+    {
+      "node_id": "office",
+      "room_name": "اتاق کار"
+    }
+  ]
+}

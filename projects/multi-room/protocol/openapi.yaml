@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: WiFi Sensing Multi-room API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Server health
+      responses:
+        "200":
+          description: Healthy
+  /api/v1/snapshot:
+    get:
+      summary: Current building state and recent events
+      responses:
+        "200":
+          description: Building snapshot
+  /api/v1/history:
+    get:
+      summary: Daily entry, exit, duration, and hourly occupancy history
+      parameters:
+        - in: query
+          name: date
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Building-local date in YYYY-MM-DD format
+      responses:
+        "200":
+          description: Daily presence history
+        "400":
+          description: Invalid date
+  /api/v1/telemetry:
+    post:
+      summary: Submit one room-node observation
+      security:
+        - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Telemetry"
+      responses:
+        "202":
+          description: Accepted or identified as duplicate
+        "401":
+          description: Missing or invalid API key
+        "422":
+          description: Invalid telemetry
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    Telemetry:
+      type: object
+      additionalProperties: true
+      required:
+        - node_id
+        - room_name
+        - boot_id
+        - sequence
+        - occupied
+        - motion
+        - confidence
+        - rssi
+        - uptime_ms
+      properties:
+        node_id:
+          type: string
+          pattern: "^[A-Za-z0-9_.-]{1,64}$"
+        room_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        boot_id:
+          type: string
+          pattern: "^[A-Za-z0-9_.-]{1,64}$"
+        sequence:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        occupied:
+          type: boolean
+        motion:
+          type: string
+          enum: [still, active, walking, sitting, intense, unknown]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        rssi:
+          type: integer
+          minimum: -127
+          maximum: 0
+        uptime_ms:
+          type: integer
+          minimum: 0
+        firmware:
+          type: string
+          maxLength: 64

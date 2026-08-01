@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>داشبورد Wi‑Fi Sensing</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/history.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Wi‑Fi Sensing Lab</p>
+          <h1 id="building-name">داشبورد ساختمان</h1>
+          <p class="subtitle">نمایش محلی و بدون دوربین وضعیت اتاق‌ها</p>
+        </div>
+        <div class="connection">
+          <span id="connection-dot" class="dot loading"></span>
+          <span id="connection-label">در حال اتصال</span>
+        </div>
+      </header>
+
+      <section class="summary" aria-label="خلاصه ساختمان">
+        <article class="metric metric-main">
+          <span>وضعیت ساختمان</span>
+          <strong id="building-state">—</strong>
+        </article>
+        <article class="metric">
+          <span>اتاق‌های حاضر</span>
+          <strong id="occupied-count">—</strong>
+        </article>
+        <article class="metric">
+          <span>نودهای آنلاین</span>
+          <strong id="online-count">—</strong>
+        </article>
+        <article class="metric metric-alert">
+          <span>نودهای آفلاین</span>
+          <strong id="offline-count">—</strong>
+        </article>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <p class="eyebrow">ROOM NODES</p>
+          <h2>وضعیت اتاق‌ها</h2>
+        </div>
+        <time id="last-update">هنوز به‌روزرسانی نشده</time>
+      </section>
+      <section id="rooms" class="room-grid" aria-live="polite"></section>
+
+      <section class="history-panel" aria-labelledby="history-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PRESENCE HISTORY</p>
+            <h2 id="history-heading">تاریخچهٔ حضور روزانه</h2>
+          </div>
+          <div class="history-controls">
+            <label for="history-date">انتخاب روز</label>
+            <input id="history-date" type="date">
+          </div>
+        </div>
+        <div class="history-meta">
+          <span id="history-timezone">منطقهٔ زمانی</span>
+          <span id="history-status">در حال دریافت</span>
+        </div>
+        <div class="history-metrics">
+          <article class="history-metric">
+            <span>تعداد ورود</span>
+            <strong id="history-visits">—</strong>
+          </article>
+          <article class="history-metric">
+            <span>مجموع زمان حضور</span>
+            <strong id="history-duration">—</strong>
+          </article>
+          <article class="history-metric">
+            <span>اتاق‌های استفاده‌شده</span>
+            <strong id="history-rooms">—</strong>
+          </article>
+        </div>
+        <p class="chart-heading">حضور ساعتی ساختمان؛ واحد هر ستون دقیقه-اتاق است</p>
+        <div id="history-chart" class="history-chart" aria-label="نمودار حضور ۲۴ ساعته"></div>
+        <h3 class="sessions-heading">ساعت ورود و خروج</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>اتاق</th>
+                <th>ورود</th>
+                <th>خروج</th>
+                <th>مدت</th>
+                <th>نوع خروج</th>
+              </tr>
+            </thead>
+            <tbody id="history-sessions"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="events-panel">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">EVENT LOG</p>
+            <h2>رویدادهای اخیر</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>زمان</th>
+                <th>اتاق</th>
+                <th>نوع</th>
+                <th>مقدار</th>
+              </tr>
+            </thead>
+            <tbody id="events"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        داده‌ها در شبکهٔ محلی پردازش و در SQLite ذخیره می‌شوند.
+      </footer>
+    </main>
+    <script src="/app.js" defer></script>
+    <script src="/history.js" defer></script>
+  </body>
+</html>
