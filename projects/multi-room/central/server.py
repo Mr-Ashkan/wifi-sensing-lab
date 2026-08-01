@@ -17,12 +17,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from presence_history import (
     build_daily_history,
     initialize_history_schema,
     record_presence_transition,
+    resolve_timezone,
     was_offline,
 )
 
@@ -594,9 +594,9 @@ def main() -> None:
         raise SystemExit("offline_after_seconds must be between 3 and 3600")
     timezone_name = str(config.get("timezone", "UTC"))
     try:
-        ZoneInfo(timezone_name)
-    except ZoneInfoNotFoundError as error:
-        raise SystemExit(f"Unknown timezone: {timezone_name}") from error
+        resolve_timezone(timezone_name)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     rooms = config.get("rooms", [])
     if not isinstance(rooms, list):
         raise SystemExit("rooms must be a JSON array")
