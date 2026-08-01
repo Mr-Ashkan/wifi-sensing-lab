@@ -42,13 +42,17 @@ class DailyHistoryTests(unittest.TestCase):
         self.store.close()
 
     def test_records_entry_exit_duration_and_hourly_chart(self):
-        self.store.ingest(telemetry(1, True), now=at(8))
-        self.store.ingest(telemetry(2, False), now=at(9, 30))
+        self.store.ingest(
+            telemetry(1, True), now=at(8), offline_after=7200
+        )
+        self.store.ingest(
+            telemetry(2, False), now=at(9, 30), offline_after=7200
+        )
 
         history = self.store.daily_history(
             building_name="Test",
             timezone_name="UTC",
-            offline_after=10,
+            offline_after=7200,
             requested_date="2026-07-30",
             now=at(10),
         )
