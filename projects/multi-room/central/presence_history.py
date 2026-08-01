@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from datetime import date, datetime, time as datetime_time, timedelta
+from datetime import (
+    date,
+    datetime,
+    time as datetime_time,
+    timedelta,
+    timezone as fixed_timezone,
+    tzinfo,
+)
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -130,14 +137,23 @@ def record_presence_transition(
     return inferred_events
 
 
-def _timezone(name: str) -> ZoneInfo:
+def resolve_timezone(name: str) -> tzinfo:
     try:
         return ZoneInfo(name)
     except ZoneInfoNotFoundError as error:
+        fallbacks = {
+            "UTC": fixed_timezone.utc,
+            "Etc/UTC": fixed_timezone.utc,
+            "Asia/Tehran": fixed_timezone(
+                timedelta(hours=3, minutes=30), "Asia/Tehran"
+            ),
+        }
+        if name in fallbacks:
+            return fallbacks[name]
         raise ValueError(f"unknown timezone: {name}") from error
 
 
-def _iso(timestamp: float, timezone: ZoneInfo) -> str:
+def _iso(timestamp: float, timezone: tzinfo) -> str:
     return datetime.fromtimestamp(timestamp, timezone).isoformat(
         timespec="seconds"
     )
@@ -153,7 +169,7 @@ def build_daily_history(
     now: float | None = None,
 ) -> dict[str, Any]:
     timestamp = time.time() if now is None else now
-    timezone = _timezone(timezone_name)
+    timezone = resolve_timezone(timezone_name)
     if requested_date:
         try:
             selected_date = date.fromisoformat(requested_date)
