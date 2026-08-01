@@ -16,7 +16,15 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+
+from presence_history import (
+    build_daily_history,
+    initialize_history_schema,
+    record_presence_transition,
+    resolve_timezone,
+    was_offline,
+)
 
 NODE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 BOOT_ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
@@ -152,6 +160,7 @@ class TelemetryStore:
                     ON events(created_at DESC);
                 """
             )
+            initialize_history_schema(self._connection)
 
     def close(self) -> None:
         with self._lock:
@@ -182,7 +191,10 @@ class TelemetryStore:
                 )
 
     def ingest(
-        self, payload: dict[str, Any], now: float | None = None
+        self,
+        payload: dict[str, Any],
+        now: float | None = None,
+        offline_after: float = 10,
     ) -> bool:
         telemetry = validate_telemetry(payload)
         timestamp = time.time() if now is None else now
@@ -205,6 +217,14 @@ class TelemetryStore:
             expected = int(previous["expected"]) if previous else 0
             old_occupied = bool(previous["occupied"]) if previous else False
             old_motion = previous["motion"] if previous else "unknown"
+            reconnected = was_offline(previous, timestamp, offline_after)
+            inferred_events = record_presence_transition(
+                self._connection,
+                previous=previous,
+                telemetry=telemetry,
+                timestamp=timestamp,
+                offline_after=offline_after,
+            )
 
             self._connection.execute(
                 """
@@ -242,18 +262,26 @@ class TelemetryStore:
                 ),
             )
 
-            events: list[tuple[str, str]] = []
-            if is_new:
-                events.append(("node", "online"))
-            if is_new or old_occupied != telemetry["occupied"]:
+            events: list[tuple[str, str, float]] = inferred_events
+            if is_new or reconnected:
+                events.append(("node", "online", timestamp))
+            effective_old_occupied = (
+                False if reconnected else old_occupied
+            )
+            if (
+                is_new
+                or reconnected
+                or effective_old_occupied != telemetry["occupied"]
+            ):
                 events.append(
                     (
                         "occupancy",
                         "occupied" if telemetry["occupied"] else "clear",
+                        timestamp,
                     )
                 )
-            if is_new or old_motion != telemetry["motion"]:
-                events.append(("motion", telemetry["motion"]))
+            if is_new or reconnected or old_motion != telemetry["motion"]:
+                events.append(("motion", telemetry["motion"], timestamp))
 
             self._connection.executemany(
                 """
@@ -267,12 +295,31 @@ class TelemetryStore:
                         telemetry["room_name"],
                         event_type,
                         value,
-                        timestamp,
+                        event_timestamp,
                     )
-                    for event_type, value in events
+                    for event_type, value, event_timestamp in events
                 ],
             )
         return True
+
+    def daily_history(
+        self,
+        *,
+        building_name: str,
+        timezone_name: str,
+        offline_after: float,
+        requested_date: str | None = None,
+        now: float | None = None,
+    ) -> dict[str, Any]:
+        with self._lock:
+            return build_daily_history(
+                self._connection,
+                building_name=building_name,
+                timezone_name=timezone_name,
+                offline_after=offline_after,
+                requested_date=requested_date,
+                now=now,
+            )
 
     def snapshot(
         self,
@@ -355,6 +402,7 @@ class ServerSettings:
     api_key: str
     building_name: str
     offline_after: float
+    timezone_name: str = "UTC"
 
 
 def make_handler(
@@ -405,7 +453,8 @@ def make_handler(
             self.wfile.write(content)
 
         def do_GET(self) -> None:  # noqa: N802
-            path = urlparse(self.path).path
+            parsed_url = urlparse(self.path)
+            path = parsed_url.path
             if path == "/":
                 self._send_static("index.html", "text/html; charset=utf-8")
             elif path == "/app.js":
@@ -414,6 +463,14 @@ def make_handler(
                 )
             elif path == "/styles.css":
                 self._send_static("styles.css", "text/css; charset=utf-8")
+            elif path == "/history.css":
+                self._send_static(
+                    "history.css", "text/css; charset=utf-8"
+                )
+            elif path == "/history.js":
+                self._send_static(
+                    "history.js", "text/javascript; charset=utf-8"
+                )
             elif path == "/health":
                 self._send_json(HTTPStatus.OK, {"status": "ok"})
             elif path == "/api/v1/snapshot":
@@ -424,6 +481,24 @@ def make_handler(
                         offline_after=settings.offline_after,
                     ),
                 )
+            elif path == "/api/v1/history":
+                requested_date = parse_qs(parsed_url.query).get(
+                    "date", [None]
+                )[0]
+                try:
+                    history = store.daily_history(
+                        building_name=settings.building_name,
+                        timezone_name=settings.timezone_name,
+                        offline_after=settings.offline_after,
+                        requested_date=requested_date,
+                    )
+                except ValueError as error:
+                    self._send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "invalid_date", "detail": str(error)},
+                    )
+                    return
+                self._send_json(HTTPStatus.OK, history)
             else:
                 self._send_json(
                     HTTPStatus.NOT_FOUND, {"error": "not_found"}
@@ -456,7 +531,9 @@ def make_handler(
 
             try:
                 payload = json.loads(self.rfile.read(length))
-                accepted = store.ingest(payload)
+                accepted = store.ingest(
+                    payload, offline_after=settings.offline_after
+                )
             except (json.JSONDecodeError, UnicodeDecodeError):
                 self._send_json(
                     HTTPStatus.BAD_REQUEST, {"error": "invalid_json"}
@@ -515,6 +592,11 @@ def main() -> None:
     offline_after = float(config.get("offline_after_seconds", 10))
     if not 3 <= offline_after <= 3600:
         raise SystemExit("offline_after_seconds must be between 3 and 3600")
+    timezone_name = str(config.get("timezone", "UTC"))
+    try:
+        resolve_timezone(timezone_name)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     rooms = config.get("rooms", [])
     if not isinstance(rooms, list):
         raise SystemExit("rooms must be a JSON array")
@@ -526,6 +608,7 @@ def main() -> None:
         api_key=api_key,
         building_name=building_name,
         offline_after=offline_after,
+        timezone_name=timezone_name,
     )
     server = ThreadingHTTPServer(
         (arguments.host, arguments.port), make_handler(store, settings)

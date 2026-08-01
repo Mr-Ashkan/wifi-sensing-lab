@@ -17,6 +17,22 @@ paths:
       responses:
         "200":
           description: Building snapshot
+  /api/v1/history:
+    get:
+      summary: Daily entry, exit, duration, and hourly occupancy history
+      parameters:
+        - in: query
+          name: date
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Building-local date in YYYY-MM-DD format
+      responses:
+        "200":
+          description: Daily presence history
+        "400":
+          description: Invalid date
   /api/v1/telemetry:
     post:
       summary: Submit one room-node observation

@@ -4,7 +4,8 @@ WORKDIR /app
 COPY server.py config.example.json ./
 COPY static ./static
 
-RUN mkdir -p /data \
+RUN apk add --no-cache tzdata \
+    && mkdir -p /data \
     && addgroup -S dashboard \
     && adduser -S -G dashboard dashboard \
     && chown -R dashboard:dashboard /app /data
