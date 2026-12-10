@@ -170,14 +170,18 @@ def build_daily_history(
 ) -> dict[str, Any]:
     timestamp = time.time() if now is None else now
     timezone = resolve_timezone(timezone_name)
-    if requested_date:
+    if requested_date is not None:
         try:
             selected_date = date.fromisoformat(requested_date)
         except ValueError as error:
             raise ValueError("date must use YYYY-MM-DD format") from error
+        if requested_date != selected_date.isoformat():
+            raise ValueError("date must use YYYY-MM-DD format")
     else:
         selected_date = datetime.fromtimestamp(timestamp, timezone).date()
 
+    if selected_date == date.max:
+        raise ValueError("date is outside the supported range")
     day_start_local = datetime.combine(
         selected_date, datetime_time.min, timezone
     )

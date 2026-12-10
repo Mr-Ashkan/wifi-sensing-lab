@@ -152,6 +152,11 @@ jobs:
       - name: Run tests
         run: python -m unittest -v
 
+      - name: Build and verify the dashboard image
+        run: |
+          docker build --tag wifi-sensing-dashboard:ci .
+          docker run --rm wifi-sensing-dashboard:ci python server.py --help
+
   release-and-respiration-tests:
     name: Release and respiration tests
     runs-on: ubuntu-latest

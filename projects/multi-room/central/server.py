@@ -482,9 +482,8 @@ def make_handler(
                     ),
                 )
             elif path == "/api/v1/history":
-                requested_date = parse_qs(parsed_url.query).get(
-                    "date", [None]
-                )[0]
+                query = parse_qs(parsed_url.query, keep_blank_values=True)
+                requested_date = query.get("date", [None])[0]
                 try:
                     history = store.daily_history(
                         building_name=settings.building_name,
@@ -512,7 +511,9 @@ def make_handler(
                 return
 
             provided_key = self.headers.get("X-API-Key", "")
-            if not hmac.compare_digest(provided_key, settings.api_key):
+            if not provided_key.isascii() or not hmac.compare_digest(
+                provided_key, settings.api_key
+            ):
                 self._send_json(
                     HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"}
                 )
@@ -582,9 +583,10 @@ def parse_arguments() -> argparse.Namespace:
 def main() -> None:
     arguments = parse_arguments()
     api_key = os.environ.get("BUILDING_API_KEY", "")
-    if len(api_key) < 16:
+    if len(api_key) < 16 or not all("!" <= char <= "~" for char in api_key):
         raise SystemExit(
-            "Set BUILDING_API_KEY to a random value of at least 16 characters"
+            "Set BUILDING_API_KEY to a random value of at least 16 printable "
+            "ASCII characters without spaces"
         )
 
     config = load_config(arguments.config)

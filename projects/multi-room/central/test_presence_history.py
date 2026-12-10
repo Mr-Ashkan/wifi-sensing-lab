@@ -151,11 +151,11 @@ class HistoryApiTests(unittest.TestCase):
         self.assertEqual(history["timezone"], "UTC")
         self.assertEqual(len(history["hourly"]), 24)
 
-        status, error = self.get_json(
-            "/api/v1/history?date=not-a-date"
-        )
-        self.assertEqual(status, 400)
-        self.assertEqual(error["error"], "invalid_date")
+        for date_value in ("not-a-date", "", "20260730", "2026-W31-4", "9999-12-31"):
+            with self.subTest(date=date_value):
+                status, error = self.get_json(f"/api/v1/history?date={date_value}")
+                self.assertEqual(status, 400)
+                self.assertEqual(error["error"], "invalid_date")
 
 
 if __name__ == "__main__":

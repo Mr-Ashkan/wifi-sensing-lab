@@ -49,7 +49,7 @@ multi-room/
 
 ```powershell
 Copy-Item config.example.json config.json
-$env:BUILDING_API_KEY = "یک-کلید-تصادفی-طولانی-حداقل-16-کاراکتر"
+$env:BUILDING_API_KEY = python -c "import secrets; print(secrets.token_hex(24))"
 python server.py
 ```
 
@@ -57,7 +57,7 @@ python server.py
 
 ```bash
 cp config.example.json config.json
-export BUILDING_API_KEY='a-long-random-secret-at-least-16-chars'
+export BUILDING_API_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 python3 server.py
 ```
 
@@ -76,7 +76,7 @@ IP کامپیوتر در ویندوز با `ipconfig` و در Linux با `hostna
 در ترمینال دوم همان API Key را تنظیم و شبیه‌ساز را اجرا کنید:
 
 ```powershell
-$env:BUILDING_API_KEY = "همان-کلید-سرور"
+$env:BUILDING_API_KEY = "<same ASCII key as the server>"
 python simulate_nodes.py
 ```
 
@@ -168,7 +168,8 @@ docker compose up -d --build
 
 ## امنیت و حریم خصوصی
 
-- API Key را داخل Git Commit نکنید.
+- برای API Key از یک مقدار تصادفی با حداقل ۱۶ کاراکتر ASCII بدون فاصله
+  استفاده کنید. مقدار آن را داخل Git Commit نکنید.
 - شبکهٔ IoT را در صورت امکان روی VLAN جدا قرار دهید.
 - پورت داشبورد را مستقیماً روی اینترنت باز نکنید.
 - HTTP برای LAN در نظر گرفته شده است؛ برای دسترسی بیرونی از VPN یا
