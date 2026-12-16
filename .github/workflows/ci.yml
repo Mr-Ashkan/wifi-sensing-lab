@@ -156,6 +156,8 @@ jobs:
         run: |
           docker build --tag wifi-sensing-dashboard:ci .
           docker run --rm wifi-sensing-dashboard:ci python server.py --help
+          docker run --rm wifi-sensing-dashboard:ci python demo.py --once
+          docker run --rm wifi-sensing-dashboard:ci python -c "from server import STATIC_DIRECTORY; assert all((STATIC_DIRECTORY / f).is_file() for f in ('index.html', 'app.js', 'history.js', 'styles.css', 'history.css'))"
 
   release-and-respiration-tests:
     name: Release and respiration tests

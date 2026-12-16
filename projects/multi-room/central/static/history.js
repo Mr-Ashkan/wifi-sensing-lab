@@ -39,11 +39,12 @@ function formatHistoryDuration(totalSeconds) {
   return `${seconds.toLocaleString("fa-IR")} ثانیه`;
 }
 
-function formatHistoryTime(value) {
+function formatHistoryTime(value, timezone) {
   if (!value) {
     return "هنوز داخل اتاق";
   }
   return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: timezone,
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -74,14 +75,14 @@ function renderHistoryChart(hourly) {
   historyElements.chart.replaceChildren(...columns);
 }
 
-function renderHistorySessions(sessions) {
+function renderHistorySessions(sessions, timezone) {
   const rows = sessions.map((session) => {
     const row = document.createElement("tr");
     const reason = historyReasons[session.exit_reason] || session.exit_reason;
     [
       session.room_name,
-      formatHistoryTime(session.entered_at),
-      formatHistoryTime(session.exited_at),
+      formatHistoryTime(session.entered_at, timezone),
+      formatHistoryTime(session.exited_at, timezone),
       formatHistoryDuration(session.duration_seconds),
       reason,
     ].forEach((value) => row.append(historyTextElement("td", "", value)));
@@ -118,7 +119,7 @@ function renderHistory(history) {
   historyElements.timezone.textContent = `منطقهٔ زمانی: ${history.timezone}`;
   historyElements.status.textContent = "به‌روز";
   renderHistoryChart(history.hourly);
-  renderHistorySessions(history.sessions);
+  renderHistorySessions(history.sessions, history.timezone);
 }
 
 async function refreshHistory(selectedDate = "") {
